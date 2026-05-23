@@ -1,0 +1,4 @@
+interface:
+  display_name: "Search Cluster"
+  short_description: "Aggregated search aggregator using multiple providers."
+  default_prompt: "Search for recent AI news."
