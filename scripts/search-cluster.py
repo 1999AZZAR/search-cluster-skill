@@ -10,10 +10,10 @@ import sqlite3
 import sys
 import time
 
-# Configuration (v3.5.2 - Requests Enabled)
+# Configuration (v3.5.4 - Intelligent Fallback)
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 GOOGLE_CSE_ID = os.getenv("GOOGLE_CSE_ID")
-USER_AGENT = os.getenv("SEARCH_USER_AGENT", "SearchCluster/3.5.2")
+USER_AGENT = os.getenv("SEARCH_USER_AGENT", "SearchCluster/3.5.4")
 
 def internal_sanitize(text):
     if not text: return ""
@@ -21,8 +21,19 @@ def internal_sanitize(text):
     text = "".join(ch for ch in text if ch.isprintable() or ch in ["\\n", "\\r", "\\t"])
     return text.strip()
 
-def wiki_search(query):
-    url = f"https://en.wikipedia.org/w/api.php?action=opensearch&search={query}&limit=5&namespace=0&format=json"
+def simplify_query(query):
+    # Remove common filler words and question starters to help Wiki search
+    q = query.lower()
+    q = re.sub(r"^(how to|why|what is|best|top 10|guide to|understanding the|the)\\s+", "", q)
+    q = re.sub(r"\\s+in 202[0-9]$|\\s+202[0-9]$", "", q)
+    return q.strip()
+
+def wiki_search(query, simplify=True):
+    search_q = query
+    if simplify:
+        search_q = simplify_query(query)
+    
+    url = f"https://en.wikipedia.org/w/api.php?action=opensearch&search={search_q}&limit=8&namespace=0&format=json"
     try:
         res = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=10)
         if res.status_code == 200:
@@ -36,12 +47,17 @@ def wiki_search(query):
                         "link": data[3][i],
                         "snippet": internal_sanitize(data[2][i]),
                     })
+            # If no results and we haven't simplified yet, try simplifying
+            if not results and not simplify:
+                return wiki_search(query, simplify=True)
             return results
     except: pass
     return []
 
 def reddit_search(query):
-    url = f"https://www.reddit.com/search.json?q={query}&limit=5"
+    # Reddit search works better with simplified queries too
+    q = simplify_query(query)
+    url = f"https://www.reddit.com/search.json?q={q}&limit=5"
     try:
         res = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=10)
         if res.status_code == 200:
@@ -77,7 +93,11 @@ def google_search(query):
                     "snippet": internal_sanitize(item.get("snippet", "")),
                 })
             return results
-    except: pass
+        else:
+            # Fallback to Wiki + Reddit if Google is over quota
+            return wiki_search(query) + reddit_search(query)
+    except:
+        return wiki_search(query) + reddit_search(query)
     return []
 
 def search_all(query):
@@ -96,7 +116,7 @@ def search_all(query):
     return results
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Aggregated Search v3.5.2")
+    parser = argparse.ArgumentParser(description="Aggregated Search v3.5.4")
     parser.add_argument("source", choices=["google", "wiki", "reddit", "all"], help="Search source")
     parser.add_argument("query", help="Search query")
     args = parser.parse_args()
