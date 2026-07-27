@@ -1,4 +1,4 @@
 interface:
   display_name: "Search Cluster"
-  short_description: "Aggregated search aggregator using multiple providers."
-  default_prompt: "Search for recent AI news."
+  short_description: "Resilient multi-provider web and news search."
+  default_prompt: "Search multiple providers and return deduplicated sources for my topic."

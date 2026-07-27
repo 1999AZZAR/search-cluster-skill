@@ -1,4 +1,4 @@
-# Search APIs Reference (Standard v3.0)
+# Search APIs Reference
 
 ## Google Custom Search API
 - **Endpoint**: `https://www.googleapis.com/customsearch/v1`
@@ -15,9 +15,14 @@
 - **Requires**: Proper `User-Agent` (handled by script).
 - **Purpose**: Community discussions and real-time sentiment.
 
-## Google News (GNews) RSS
-- **Endpoint**: `https://news.google.com/rss/search`
-- **Purpose**: Latest news headlines and tracking current events.
+## NewsAPI
+- **Endpoint**: `https://newsapi.org/v2/everything`
+- **Requires**: `NEWSAPI_KEY`
+- **Purpose**: Current structured news results.
+
+## DuckDuckGo HTML
+- **Endpoint**: `https://html.duckduckgo.com/html/`
+- **Purpose**: Keyless general web fallback.
 
 ## DuckDuckGo Stealth (Scrapling)
 - **Endpoint**: `https://duckduckgo.com/html/`
